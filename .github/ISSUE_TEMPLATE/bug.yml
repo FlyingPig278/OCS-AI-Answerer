@@ -1,0 +1,27 @@
+name: 故障报告
+description: 反馈安装、连接、超时或答题问题
+body:
+  - type: markdown
+    attributes:
+      value: 请先查看「诊断与帮助」。不要提交密钥、题库配置、访问令牌、真实题目或数据库。截图请先遮盖个人信息。
+  - type: input
+    id: versions
+    attributes:
+      label: 应用版本、Windows 版本和 OCS 版本
+      description: 请注明是安装版、便携版还是命令行服务。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤与预期结果
+      description: 如涉及模型，请注明模型名、是否为图片题、是否启用了深度思考。
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: 实际结果与脱敏错误信息
+      description: 如有，请提供错误分类、HTTP 状态、上游状态和耗时。不要附整份日志。
+    validations:
+      required: true

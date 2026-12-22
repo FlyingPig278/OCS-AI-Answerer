@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.env
+ocs.js
+ai-answerer.config.json
+answers.sqlite3
+answers.sqlite3-*
+dist/
+

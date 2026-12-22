@@ -1,0 +1,22 @@
+[
+  {
+    "url": "http://127.0.0.1:8765/answer",
+    "name": "本地 AI 题库",
+    "homepage": "http://127.0.0.1:8765/health",
+    "method": "post",
+    "contentType": "json",
+    "type": "GM_xmlhttpRequest",
+    "data": {
+      "title": "${title}",
+      "type": "${type}",
+      "options": "${options}",
+      "images": {
+        "handler": "return (env)=> env.images || []"
+      },
+      "suggestion_title": "${suggestion_title}",
+      "suggestion_options": "${suggestion_options}"
+    },
+    "handler": "return (res)=> res.code === 1 ? [res.question, res.answer] : [res.msg || 'AI 题库未返回答案', undefined]"
+  }
+]
+

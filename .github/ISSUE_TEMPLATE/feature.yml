@@ -1,0 +1,16 @@
+name: 使用建议
+description: 提出新的需求或使用改进建议
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到了什么问题？
+      description: 描述具体使用场景，请勿提供密钥、题库配置或其他个人信息。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 希望如何改进？
+    validations:
+      required: true

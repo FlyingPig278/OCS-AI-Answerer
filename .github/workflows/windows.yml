@@ -1,0 +1,148 @@
+name: Windows 构建与发布
+
+on:
+  pull_request:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request' || !github.event.deleted
+    runs-on: windows-2022
+    timeout-minutes: 15
+    outputs:
+      commit: ${{ steps.checkout.outputs.commit }}
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        id: checkout
+        with:
+          persist-credentials: false
+
+      # GitHub also offers source archives of the tag, separate from our binary packages.
+      - name: 检查 Git 跟踪的文件
+        shell: pwsh
+        run: |
+          $forbidden = git ls-files -- ':(icase,glob)**/ocs.js' ':(icase,glob)**/ai-answerer.config.json' `
+            ':(icase,glob)**/desktop-settings.json' ':(icase,glob)**/.desktop-settings-*.tmp' `
+            ':(icase,glob)**/*.sqlite*' ':(icase,glob)**/*.db' ':(icase,glob)**/*.db-*' `
+            ':(icase,glob)**/.env' ':(icase,glob)**/.env.*' ':(icase,glob)**/*.key' ':(icase,glob)**/*.pem'
+          if ($LASTEXITCODE -ne 0) { throw '无法读取 Git 文件清单。' }
+          if ($forbidden) { throw "仓库包含不允许发布的文件：$($forbidden -join ', ')" }
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14'
+      - name: 运行 Python 单元测试
+        run: python -m unittest discover -s tests
+
+      - name: 构建便携版与安装版
+        shell: powershell
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.Substring(1) } else { '1.0.0' }
+          .\packaging\build.ps1 -Installer -Version $version
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: 检查便携版元数据、嵌入窗口和运行时
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'portable'
+          Expand-Archive -LiteralPath 'dist\OCS-AI-Answerer-Portable-x64.zip' -DestinationPath $root
+          foreach ($file in 'LICENSE', 'runtime\LICENSE.txt', 'runtime\ocs-answerer.example.json', 'runtime\prompts\default-system-prompt.md') {
+            if (-not (Test-Path -LiteralPath (Join-Path $root $file) -PathType Leaf)) { throw "缺少文件：$file" }
+          }
+          $app = [Reflection.Assembly]::LoadFile((Join-Path $root 'OCS-AI-Answerer.exe'))
+          if ($app.GetName().Version.ToString() -ne "$env:APP_VERSION.0") { throw '程序版本号不匹配。' }
+          $repo = $app.GetCustomAttributes([Reflection.AssemblyMetadataAttribute], $false) | Where-Object Key -eq 'Repository'
+          if ($repo.Value -cne $env:GITHUB_REPOSITORY) { throw '仓库元数据不匹配。' }
+          Add-Type -AssemblyName PresentationFramework
+          $stream = $app.GetManifestResourceStream('MainWindow.xaml')
+          $window = [Windows.Markup.XamlReader]::Load($stream)
+          if ($window -isnot [Windows.Window]) { throw '无法加载主窗口。' }
+          $window.Close()
+          & "$root\runtime\python.exe" -B -c 'import desktop_service, server, sqlite3, ssl'
+
+      - name: 验证安装、升级和卸载时的登录启动项
+        shell: powershell
+        run: |
+          function Invoke-Setup($file, $arguments) {
+            $process = Start-Process -FilePath $file -ArgumentList $arguments -Wait -PassThru
+            if ($process.ExitCode -ne 0) { throw "$file 退出码：$($process.ExitCode)" }
+          }
+          $name = 'OCS AI Answerer'
+          $dir = Join-Path $env:LOCALAPPDATA "Programs\$name"
+          $setup = (Resolve-Path 'dist\OCS-AI-Answerer-Setup-x64.exe').Path
+          $exe = Join-Path $dir 'OCS-AI-Answerer.exe'
+          $uninstall = Join-Path $dir 'Uninstall.exe'
+          $run = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\Windows\CurrentVersion\Run')
+          Invoke-Setup $setup '/S'
+          if ($null -ne $run.GetValue($name)) { throw '安装时不应默认开启登录启动。' }
+          $command = '"' + $exe + '" --tray'
+          $run.SetValue($name, $command)
+          Invoke-Setup $setup '/S'
+          if ($run.GetValue($name) -cne $command) { throw '升级后登录启动项丢失。' }
+          foreach ($file in 'LICENSE', 'OCS-AI-Answerer.exe', 'runtime\python.exe', 'runtime\server.py', 'runtime\desktop_service.py') {
+            if ((Get-FileHash "$dir\$file").Hash -ne (Get-FileHash "$env:RUNNER_TEMP\portable\$file").Hash) { throw "两种安装方式的文件不一致：$file" }
+          }
+          Invoke-Setup $uninstall '/S'
+          if ((Test-Path $exe) -or $null -ne $run.GetValue($name)) { throw '卸载后仍有程序或登录启动项。' }
+          Invoke-Setup $setup '/S'
+          $other = '"' + $env:RUNNER_TEMP + '\portable\OCS-AI-Answerer.exe" --tray'
+          $run.SetValue($name, $other)
+          Invoke-Setup $uninstall '/S'
+          if ($run.GetValue($name) -cne $other) { throw '卸载时删除了其他副本的启动项。' }
+          $run.DeleteValue($name)
+          $run.Dispose()
+
+      - name: 生成 SHA-256 校验清单
+        working-directory: dist
+        shell: bash
+        run: sha256sum --binary OCS-AI-Answerer-Portable-x64.zip OCS-AI-Answerer-Setup-x64.exe > SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.ref_type == 'tag'
+        with:
+          name: windows-x64
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+          path: |
+            dist/OCS-AI-Answerer-Portable-x64.zip
+            dist/OCS-AI-Answerer-Setup-x64.exe
+            dist/SHA256SUMS.txt
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: windows-x64
+      - name: 核对发布文件
+        run: sha256sum --binary OCS-AI-Answerer-Portable-x64.zip OCS-AI-Answerer-Setup-x64.exe | diff - SHA256SUMS.txt
+      - name: 发布已验证的 Windows 版本
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          tag_commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$GITHUB_REF_NAME" --jq .sha)
+          [[ "$tag_commit" == "$BUILD_COMMIT" ]] || { echo '构建后标签已变更，停止发布。'; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=$BUILD_COMMIT" \
+            -H 'Accept: application/vnd.github.raw+json' > CHANGELOG.md
+          awk -v version="${GITHUB_REF_NAME#v}" '
+            { sub(/\r$/, "") }
+            /^## / { selected = ($0 == "## " version); next }
+            selected { print }
+          ' CHANGELOG.md > release-notes.md
+          grep -q '[^[:space:]]' release-notes.md || { echo '缺少当前版本的发布说明。'; exit 1; }
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "OCS AI Answerer $GITHUB_REF_NAME" --notes-file release-notes.md \
+            OCS-AI-Answerer-Portable-x64.zip OCS-AI-Answerer-Setup-x64.exe SHA256SUMS.txt

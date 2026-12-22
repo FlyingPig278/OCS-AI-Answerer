@@ -1,0 +1,977 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="OCS AI Answerer" Width="940" Height="640" MinWidth="780" MinHeight="500"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13" Foreground="#1A1D21" Background="#F7F8FA">
+  <Window.Resources>
+    <Color x:Key="AccentColor">#1B5A96</Color>
+    <Color x:Key="AccentHoverColor">#164A7D</Color>
+    <Color x:Key="AccentPressedColor">#113B64</Color>
+    <Color x:Key="MutedColor">#5E6673</Color>
+    <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}"/>
+    <SolidColorBrush x:Key="AccentHover" Color="{StaticResource AccentHoverColor}"/>
+    <SolidColorBrush x:Key="AccentPressed" Color="{StaticResource AccentPressedColor}"/>
+    <SolidColorBrush x:Key="Ink" Color="#1A1D21"/>
+    <SolidColorBrush x:Key="Muted" Color="{StaticResource MutedColor}"/>
+    <SolidColorBrush x:Key="Edge" Color="#DFE3EA"/>
+    <SolidColorBrush x:Key="SubtleEdge" Color="#ECEEF2"/>
+    <SolidColorBrush x:Key="Surface" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Well" Color="#F3F5F8"/>
+    <SolidColorBrush x:Key="Soft" Color="#E9F0F7"/>
+    <SolidColorBrush x:Key="Success" Color="#177245"/>
+    <SolidColorBrush x:Key="SuccessSoft" Color="#ECF7F0"/>
+    <SolidColorBrush x:Key="SuccessEdge" Color="#BCE2CA"/>
+    <SolidColorBrush x:Key="Warning" Color="#9A4E10"/>
+    <SolidColorBrush x:Key="ErrorText" Color="#A62117"/>
+    <SolidColorBrush x:Key="ErrorSoft" Color="#FEF3F2"/>
+    <SolidColorBrush x:Key="ErrorEdge" Color="#F4C7C3"/>
+    <SolidColorBrush x:Key="InfoSoft" Color="#EEF4FA"/>
+    <SolidColorBrush x:Key="InfoEdge" Color="#C7D9EC"/>
+    <SolidColorBrush x:Key="NeutralSoft" Color="#F0F2F5"/>
+
+    <Style x:Key="Hint" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="LineHeight" Value="19"/>
+    </Style>
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="MetricValue" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe UI"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="21"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Margin" Value="0,3,0,0"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+    <Style x:Key="Panel" TargetType="Border">
+      <Setter Property="Background" Value="{StaticResource Surface}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="6"/>
+    </Style>
+
+    <Style TargetType="Button">
+      <Setter Property="MinHeight" Value="32"/>
+      <Setter Property="Padding" Value="13,5"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Background" Value="{StaticResource Surface}"/>
+      <Setter Property="BorderBrush" Value="#C8CFD9"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" CornerRadius="4" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+              <Border x:Name="FocusInner" CornerRadius="3" BorderBrush="Transparent" BorderThickness="1"
+                      Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+              </Border>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="#F3F5F8"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="#ADB7C5"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                <Setter TargetName="FocusInner" Property="BorderBrush" Value="{StaticResource Accent}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="#E7ECF2"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="#95A2B4"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Chrome" Property="Background" Value="#F4F5F7"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="#E3E6EC"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter Property="Foreground" Value="#A1A9B5"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="{StaticResource Accent}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" CornerRadius="4" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+              <Border x:Name="FocusInner" CornerRadius="3" BorderBrush="Transparent" BorderThickness="1"
+                      Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+              </Border>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{StaticResource AccentHover}"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentHover}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="FocusInner" Property="BorderBrush" Value="#B6D4F2"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{StaticResource AccentPressed}"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentPressed}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Chrome" Property="Background" Value="#AEBFD3"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="#AEBFD3"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter Property="Foreground" Value="#F7F9FC"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Danger" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Foreground" Value="{StaticResource ErrorText}"/>
+      <Setter Property="BorderBrush" Value="#E6BEB9"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" CornerRadius="4" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+              <Border x:Name="FocusInner" CornerRadius="3" BorderBrush="Transparent" BorderThickness="1"
+                      Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+              </Border>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="#FEF3F2"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="#D8928C"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource ErrorText}"/>
+                <Setter TargetName="FocusInner" Property="BorderBrush" Value="{StaticResource ErrorText}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="#FDE4E1"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Chrome" Property="Background" Value="#F4F5F7"/>
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="#E3E6EC"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter Property="Foreground" Value="#A1A9B5"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Link" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+      <Setter Property="Padding" Value="8,4"/>
+      <Setter Property="MinHeight" Value="28"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" CornerRadius="4" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="#EBF1F7"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource Accent}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="#DDE8F3"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter Property="Foreground" Value="#A1A9B5"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style x:Key="ErrorLink" TargetType="Button" BasedOn="{StaticResource Link}">
+      <Setter Property="Foreground" Value="{StaticResource ErrorText}"/>
+    </Style>
+
+    <Style x:Key="Field" TargetType="Control">
+      <Setter Property="MinHeight" Value="34"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Padding" Value="9,5"/>
+      <Setter Property="BorderBrush" Value="#C4CCD6"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Background" Value="#FFFFFF"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Control">
+            <Border x:Name="Outer" CornerRadius="4" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1" Background="{TemplateBinding Background}">
+              <Border x:Name="Inner" CornerRadius="3" BorderBrush="Transparent" BorderThickness="1">
+                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"/>
+              </Border>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Outer" Property="BorderBrush" Value="#96A2B2"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter TargetName="Outer" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Inner" Property="BorderBrush" Value="{StaticResource Accent}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Outer" Property="Background" Value="#F1F3F6"/>
+                <Setter TargetName="Outer" Property="BorderBrush" Value="#DCE0E7"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="TextBox" BasedOn="{StaticResource Field}"/>
+    <Style TargetType="PasswordBox" BasedOn="{StaticResource Field}"/>
+
+    <Style TargetType="CheckBox">
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Padding" Value="6,0,0,0"/>
+      <Setter Property="MinHeight" Value="24"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+
+    <Style TargetType="ListBoxItem">
+      <Setter Property="Margin" Value="0,1"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="#48505C"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="ItemBorder" CornerRadius="5" Background="{TemplateBinding Background}"
+                    BorderBrush="Transparent" BorderThickness="1" Padding="9,8">
+              <StackPanel Orientation="Horizontal">
+                <Border x:Name="Indicator" Width="3" Height="15" CornerRadius="1.5" Background="Transparent"
+                        VerticalAlignment="Center" Margin="0,0,9,0"/>
+                <TextBlock x:Name="Icon" Text="{TemplateBinding Tag}" FontFamily="Segoe MDL2 Assets"
+                           FontSize="14" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="ItemBorder" Property="Background" Value="#E8EBEF"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{StaticResource Accent}"/>
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="ItemBorder" Property="Background" Value="#FFFFFF"/>
+                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#DCE1E8"/>
+                <Setter TargetName="Indicator" Property="Background" Value="{StaticResource Accent}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        </Trigger>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+          <Setter Property="FontWeight" Value="SemiBold"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style TargetType="DataGrid">
+      <Setter Property="AutoGenerateColumns" Value="False"/>
+      <Setter Property="IsReadOnly" Value="True"/>
+      <Setter Property="CanUserReorderColumns" Value="False"/>
+      <Setter Property="CanUserSortColumns" Value="False"/>
+      <Setter Property="CanUserResizeRows" Value="False"/>
+      <Setter Property="SelectionMode" Value="Single"/>
+      <Setter Property="HeadersVisibility" Value="Column"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+      <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource SubtleEdge}"/>
+      <Setter Property="AlternationCount" Value="2"/>
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="RowHeight" Value="34"/>
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+      <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
+    </Style>
+
+    <Style TargetType="DataGridColumnHeader">
+      <Setter Property="Background" Value="#F3F5F8"/>
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+      <Setter Property="Padding" Value="10,7"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="DataGridColumnHeader">
+            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="DataGridRow">
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Style.Triggers>
+        <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+          <Setter Property="Background" Value="#FAFBFC"/>
+        </Trigger>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="#F1F4F8"/>
+        </Trigger>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Background" Value="#E6EFF8"/>
+          <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style TargetType="DataGridCell">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="DataGridCell">
+            <Border Background="Transparent" Padding="10,0">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Background" Value="Transparent"/>
+          <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style x:Key="CellText" TargetType="TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <Style x:Key="Detail" TargetType="TextBox">
+      <Setter Property="IsReadOnly" Value="True"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Background" Value="#F8F9FB"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Height" Value="96"/>
+      <Setter Property="Padding" Value="10,8"/>
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+      <Setter Property="Margin" Value="0,10,0,0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="DetailBorder" CornerRadius="5" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" Background="{TemplateBinding Background}">
+              <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter TargetName="DetailBorder" Property="BorderBrush" Value="{StaticResource Accent}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid Background="{StaticResource Surface}">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="178"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- Left Navigation Rail -->
+    <Border Grid.Column="0" Background="#F1F3F6" BorderThickness="0,0,1,0" BorderBrush="{StaticResource Edge}">
+      <DockPanel Margin="10,14,10,14">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,2,0,18">
+          <Image x:Name="BrandIcon" Height="28" Width="28" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
+          <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="OCS AI" FontFamily="Segoe UI" FontSize="15" FontWeight="Bold" Foreground="{StaticResource Ink}"/>
+            <TextBlock Text="Answerer" FontFamily="Segoe UI" FontSize="11" Foreground="{StaticResource Muted}"/>
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Margin="6,10,6,0">
+          <Border Height="1" Background="{StaticResource Edge}" Margin="0,0,0,10"/>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Ellipse x:Name="RunDot" Width="8" Height="8" Fill="{StaticResource Muted}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="RunState" FontSize="12" FontWeight="SemiBold" Text="服务未启动"/>
+          </StackPanel>
+          <TextBlock x:Name="Version" Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+        </StackPanel>
+
+        <ListBox x:Name="Nav" BorderThickness="0" Background="Transparent"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="导航">
+          <ListBoxItem Tag="&#xE80F;" Content="运行概览"/>
+          <ListBoxItem Tag="&#xE81C;" Content="答题记录"/>
+          <ListBoxItem Tag="&#xEDA2;" Content="题库缓存"/>
+          <ListBoxItem Tag="&#xE713;" Content="模型设置" Margin="0,12,0,1"/>
+          <ListBoxItem Tag="&#xE71B;" Content="连接 OCS"/>
+          <ListBoxItem Tag="&#xE897;" Content="诊断与帮助"/>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <!-- Right Workspace -->
+    <DockPanel Grid.Column="1" Background="#F7F8FA">
+      <ProgressBar x:Name="Progress" Height="2" DockPanel.Dock="Top" Foreground="{StaticResource Accent}"
+                   Background="Transparent" BorderThickness="0" Visibility="Collapsed"/>
+
+      <Grid x:Name="ContentArea">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Compact Page Header -->
+        <Border Grid.Row="0" Background="{StaticResource Surface}" BorderBrush="{StaticResource Edge}" BorderThickness="0,0,0,1"
+                Padding="24,14,24,12">
+          <DockPanel LastChildFill="True">
+            <StackPanel x:Name="Steps" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+              <TextBlock x:Name="StepAI" Text="1 配置 AI" FontSize="12"/>
+              <TextBlock Text="  ›  " FontSize="12" Foreground="#9AA3AF"/>
+              <TextBlock x:Name="StepConnect" Text="2 连接 OCS" FontSize="12"/>
+              <TextBlock Text="  ›  " FontSize="12" Foreground="#9AA3AF"/>
+              <TextBlock x:Name="StepDone" Text="3 完成" FontSize="12"/>
+            </StackPanel>
+            <StackPanel>
+              <TextBlock x:Name="Title" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+              <TextBlock x:Name="Subtitle" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+
+        <!-- Inline Feedback Banner -->
+        <Border x:Name="Notice" Grid.Row="1" Visibility="Collapsed" Padding="24,9"
+                BorderThickness="0,0,0,1" BorderBrush="{StaticResource InfoEdge}" Background="{StaticResource InfoSoft}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource Link}" x:Name="Dismiss" Content="关闭" Margin="12,0,0,0"/>
+            <TextBlock x:Name="Feedback" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Border>
+
+        <!-- Scrollable Pages: Overview, Settings, Connect, Help -->
+        <ScrollViewer x:Name="Scroll" Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" Focusable="False">
+          <Grid Margin="24,18,24,18">
+            <!-- Page 0: Overview -->
+            <StackPanel x:Name="Overview" Visibility="Collapsed" MaxWidth="820">
+              <!-- Unified Service & OCS Connection Panel -->
+              <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                <StackPanel>
+                  <!-- Service Control Row -->
+                  <DockPanel Margin="18,15,18,14">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                      <Button x:Name="RestartService" Content="重启服务" Margin="0,0,8,0" Visibility="Collapsed"/>
+                      <Button x:Name="ToggleService" Content="启动服务"/>
+                    </StackPanel>
+                    <StackPanel>
+                      <DockPanel HorizontalAlignment="Left">
+                        <Border x:Name="ServiceBadge" DockPanel.Dock="Right" Margin="10,0,0,0" CornerRadius="3" Padding="7,2"
+                                BorderThickness="1" Background="{StaticResource NeutralSoft}" BorderBrush="{StaticResource Edge}"
+                                VerticalAlignment="Center">
+                          <TextBlock x:Name="ServiceBadgeText" Text="未启动" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
+                        </Border>
+                        <TextBlock x:Name="ServiceName" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Ink}"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                      </DockPanel>
+                      <TextBlock x:Name="Mode" Style="{StaticResource Hint}" Margin="0,5,0,0"/>
+                    </StackPanel>
+                  </DockPanel>
+
+                  <Border Height="1" Background="{StaticResource SubtleEdge}"/>
+
+                  <!-- OCS Connection Row -->
+                  <DockPanel Margin="18,13,18,14">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                      <Button x:Name="ShowGuide" Style="{StaticResource Link}" Content="接入步骤" Margin="0,0,4,0"/>
+                      <Button x:Name="ShowHelp" Style="{StaticResource Link}" Content="连接诊断" Margin="0,0,8,0"/>
+                      <Button x:Name="HomeCopy" Style="{StaticResource Primary}" Content="复制题库配置"/>
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse x:Name="ConnectionDot" Width="8" Height="8" Fill="{StaticResource Muted}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="Connection" Style="{StaticResource Label}" FontSize="14"/>
+                      </StackPanel>
+                      <TextBlock x:Name="LastRequest" Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                  </DockPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- Alert Strip for Last Error -->
+              <Border x:Name="ErrorCard" Visibility="Collapsed" Margin="0,0,0,12" CornerRadius="5"
+                      Background="{StaticResource ErrorSoft}" BorderBrush="{StaticResource ErrorEdge}" BorderThickness="1">
+                <DockPanel>
+                  <Border DockPanel.Dock="Left" Width="3" Background="#D92D20" CornerRadius="4,0,0,4"/>
+                  <Button x:Name="ErrorHistory" DockPanel.Dock="Right" Style="{StaticResource ErrorLink}"
+                          Content="查看记录" VerticalAlignment="Center" Margin="8,0,12,0"/>
+                  <StackPanel Margin="14,10">
+                    <TextBlock Text="最近一次错误" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource ErrorText}"/>
+                    <TextBlock x:Name="LastError" FontSize="12" Foreground="#7A271A" TextWrapping="Wrap" LineHeight="18" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+
+              <!-- Unified Today Telemetry Strip -->
+              <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Grid.Column="0" Margin="16,12">
+                    <TextBlock Text="今日搜题" Style="{StaticResource Hint}"/>
+                    <TextBlock x:Name="Requests" Style="{StaticResource MetricValue}"/>
+                  </StackPanel>
+                  <Border Grid.Column="1" Width="1" Background="{StaticResource SubtleEdge}" Margin="0,10"/>
+                  <StackPanel Grid.Column="2" Margin="16,12">
+                    <TextBlock Text="缓存命中" Style="{StaticResource Hint}"/>
+                    <TextBlock x:Name="Hits" Style="{StaticResource MetricValue}"/>
+                  </StackPanel>
+                  <Border Grid.Column="3" Width="1" Background="{StaticResource SubtleEdge}" Margin="0,10"/>
+                  <StackPanel Grid.Column="4" Margin="16,12">
+                    <TextBlock Text="AI 调用" Style="{StaticResource Hint}"/>
+                    <TextBlock x:Name="Calls" Style="{StaticResource MetricValue}"/>
+                  </StackPanel>
+                  <Border Grid.Column="5" Width="1" Background="{StaticResource SubtleEdge}" Margin="0,10"/>
+                  <StackPanel Grid.Column="6" Margin="16,12" ToolTip="仅统计服务商返回的 total_tokens，未报告的不计入。">
+                    <TextBlock Text="已报告 Token" Style="{StaticResource Hint}"/>
+                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                      <TextBlock x:Name="Tokens" Style="{StaticResource MetricValue}"/>
+                    </Viewbox>
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <!-- Local Cache & Tray Summary Strip -->
+              <Border Style="{StaticResource Panel}" Padding="16,10" Margin="0,0,0,10">
+                <DockPanel>
+                  <Button x:Name="ShowCache" DockPanel.Dock="Right" Style="{StaticResource Link}" Content="管理缓存"/>
+                  <TextBlock x:Name="CacheCount" VerticalAlignment="Center" Style="{StaticResource Hint}"/>
+                </DockPanel>
+              </Border>
+
+              <TextBlock Style="{StaticResource Hint}" Margin="2,0,0,0"
+                         Text="最小化可收起到系统托盘；关闭窗口将退出并停止服务。"/>
+            </StackPanel>
+
+            <!-- Page 3: Settings -->
+            <StackPanel x:Name="Settings" Visibility="Collapsed" MaxWidth="760">
+              <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                <StackPanel>
+                  <!-- Provider Mode Header -->
+                  <DockPanel Margin="18,14,18,12">
+                    <CheckBox x:Name="Custom" DockPanel.Dock="Right" Content="使用自定义 OpenAI 兼容服务"
+                              VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    <TextBlock x:Name="ProviderName" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" Text="DeepSeek Flash"/>
+                  </DockPanel>
+
+                  <Border Height="1" Background="{StaticResource SubtleEdge}"/>
+
+                  <StackPanel Margin="18,14,18,16">
+                    <!-- Official DeepSeek Fields -->
+                    <StackPanel x:Name="OfficialFields">
+                      <TextBlock Style="{StaticResource Label}" Text="DeepSeek API 密钥"/>
+                      <DockPanel Margin="0,6,0,4">
+                        <Button x:Name="GetKey" DockPanel.Dock="Right" Style="{StaticResource Link}" Content="获取 API 密钥 ↗"
+                                Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        <PasswordBox x:Name="OfficialKey" AutomationProperties.Name="DeepSeek API 密钥"/>
+                      </DockPanel>
+                      <TextBlock Style="{StaticResource Hint}" Text="密钥使用当前 Windows 账户加密保存在本机。"/>
+
+                      <Border Margin="0,14,0,0" Padding="12,10" Background="{StaticResource Well}"
+                              BorderBrush="{StaticResource SubtleEdge}" BorderThickness="1" CornerRadius="4">
+                        <StackPanel>
+                          <CheckBox x:Name="Thinking" Content="启用深度思考（较慢）"/>
+                          <TextBlock Style="{StaticResource Hint}" Margin="22,2,0,0"
+                                     Text="默认快速模式响应更快；开启深度思考适合复杂推理，但耗时更长。"/>
+                        </StackPanel>
+                      </Border>
+                    </StackPanel>
+
+                    <!-- Custom OpenAI-Compatible Fields -->
+                    <StackPanel x:Name="CustomFields" Visibility="Collapsed">
+                      <TextBlock Style="{StaticResource Label}" Text="Chat Completions 完整地址"/>
+                      <TextBox x:Name="Endpoint" Margin="0,6,0,4" AutomationProperties.Name="接口地址"/>
+                      <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12"
+                                 Text="远程地址须使用 HTTPS，仅本机允许 HTTP；修改地址时会清空已填密钥。"/>
+
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="14"/>
+                          <ColumnDefinition Width="1.2*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                          <TextBlock Style="{StaticResource Label}" Text="模型 ID"/>
+                          <TextBox x:Name="Model" Margin="0,6,0,0" AutomationProperties.Name="模型 ID"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                          <TextBlock Style="{StaticResource Label}" Text="自定义服务 API 密钥"/>
+                          <PasswordBox x:Name="CustomKey" Margin="0,6,0,0" AutomationProperties.Name="自定义服务 API 密钥"/>
+                        </StackPanel>
+                      </Grid>
+                    </StackPanel>
+
+                    <Border Height="1" Background="{StaticResource SubtleEdge}" Margin="0,16,0,12"/>
+
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="验证会发送文字和图片示例（服务商可能计费），通过后自动保存并启动；修改设置期间原服务继续运行。"/>
+                    <WrapPanel Margin="0,12,0,0">
+                      <Button x:Name="Validate" Style="{StaticResource Primary}" Content="验证并启动" Margin="0,0,10,0"/>
+                      <Button x:Name="TextOnly" Content="仅用文字题" Visibility="Collapsed" Margin="0,0,10,0"/>
+                      <Button x:Name="CancelEdit" Style="{StaticResource Link}" Content="取消更改"/>
+                    </WrapPanel>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- Startup Preference Strip -->
+              <Border Style="{StaticResource Panel}" Padding="18,11" Margin="0,0,0,10">
+                <DockPanel>
+                  <CheckBox x:Name="AutoStart" DockPanel.Dock="Left" Content="登录 Windows 后在托盘启动" VerticalAlignment="Center"/>
+                  <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" HorizontalAlignment="Right"
+                             Margin="12,0,0,0" Text="下次启动直接使用已保存配置，不重复验证"/>
+                </DockPanel>
+              </Border>
+
+              <Button x:Name="Skip" Style="{StaticResource Link}" Content="稍后再设置，先查看概览"/>
+            </StackPanel>
+
+            <!-- Page 4: Connect OCS -->
+            <StackPanel x:Name="Connect" Visibility="Collapsed" MaxWidth="780">
+              <!-- Connection Status & Copy Bar -->
+              <Border Style="{StaticResource Panel}" Padding="18,14" Margin="0,0,0,12">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <Button x:Name="OpenOcs" Style="{StaticResource Link}" Content="OCS 安装指南 ↗" Margin="0,0,8,0"/>
+                    <Button x:Name="Copy" Style="{StaticResource Primary}" Content="复制题库配置"/>
+                  </StackPanel>
+                  <StackPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <Ellipse x:Name="ConnectDot" Width="8" Height="8" Fill="{StaticResource Muted}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="ConnectState" Style="{StaticResource SectionTitle}"/>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,3,0,0"
+                               Text="复制内容包含本机连接凭据（不含 AI 密钥），请勿分享给他人。"/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+
+              <!-- Clear 3-Step Checklist -->
+              <Border Style="{StaticResource Panel}" Margin="0,0,0,14">
+                <StackPanel>
+                  <Border Padding="18,11" BorderBrush="{StaticResource SubtleEdge}" BorderThickness="0,0,0,1">
+                    <TextBlock Style="{StaticResource Label}" Text="按以下步骤在浏览器配置 OCS（以 OCS 5.4.2 为例）"/>
+                  </Border>
+
+                  <!-- Step 1 -->
+                  <Grid Margin="18,13,18,12">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="28"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="20" Height="20" CornerRadius="10" Background="{StaticResource Soft}" VerticalAlignment="Top" Margin="0,1,0,0">
+                      <TextBlock Text="1" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Accent}"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Style="{StaticResource Label}" Text="复制本机题库配置"/>
+                      <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                                 Text="点击上方「复制题库配置」。配置只需导入一次，以后重新打开本程序可直接复用。"/>
+                    </StackPanel>
+                  </Grid>
+
+                  <Border Height="1" Background="{StaticResource SubtleEdge}" Margin="18,0"/>
+
+                  <!-- Step 2 -->
+                  <Grid Margin="18,12">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="28"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="20" Height="20" CornerRadius="10" Background="{StaticResource Soft}" VerticalAlignment="Top" Margin="0,1,0,0">
+                      <TextBlock Text="2" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Accent}"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Style="{StaticResource Label}" Text="粘贴到 OCS「通用 → 全局设置 → 自定义题库」"/>
+                      <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                                 Text="在 OCS 脚本面板点击「⋯ → 自定义题库」（无 ⋯ 时点「点击进入配置」），按 Ctrl + V 粘贴后点击「保存配置」→「立即刷新」。已有同名题库请替换旧配置；保留其他题库时用单独一行 ### 隔开。"/>
+                    </StackPanel>
+                  </Grid>
+
+                  <Border Height="1" Background="{StaticResource SubtleEdge}" Margin="18,0"/>
+
+                  <!-- Step 3 -->
+                  <Grid Margin="18,12,18,14">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="28"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="20" Height="20" CornerRadius="10" Background="{StaticResource Soft}" VerticalAlignment="Top" Margin="0,1,0,0">
+                      <TextBlock Text="3" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Accent}"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Style="{StaticResource Label}" Text="调整高级设置并测试搜题"/>
+                      <TextBlock x:Name="ImageStep" Style="{StaticResource Hint}" Margin="0,2,0,0"
+                                 Text="回到「高级设置」，开启「图片题优化」，将「搜题最大耗时」设为 120 秒。"/>
+                      <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                                 Text="关闭「随机选择」和「随机填空」。在网课中实际发起一次搜题后，此处才会显示「OCS 已连接」。"/>
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <WrapPanel>
+                <Button x:Name="BackSettings" Content="返回模型设置" Margin="0,0,10,0"/>
+                <Button x:Name="Finish" Style="{StaticResource Primary}" Content="稍后连接，进入概览"/>
+              </WrapPanel>
+            </StackPanel>
+
+            <!-- Page 5: Diagnose & Help -->
+            <StackPanel x:Name="Help" Visibility="Collapsed" MaxWidth="820">
+              <!-- Diagnostics Panel -->
+              <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                <StackPanel>
+                  <DockPanel Margin="18,13,18,12">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                      <Button x:Name="Probe" Content="测试 AI 能力" Margin="0,0,8,0"/>
+                      <Button x:Name="Diagnose" Style="{StaticResource Primary}" Content="运行连接诊断"/>
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource SectionTitle}" Text="服务诊断与 AI 探测"/>
+                      <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                                 Text="连接诊断仅检查本机状态；「测试 AI 能力」会发送示例请求，可能产生费用。"/>
+                    </StackPanel>
+                  </DockPanel>
+
+                  <Border Height="1" Background="{StaticResource SubtleEdge}"/>
+
+                  <StackPanel Margin="18,12,18,14">
+                    <Border Background="{StaticResource Well}" BorderBrush="{StaticResource SubtleEdge}" BorderThickness="1"
+                            CornerRadius="4" Padding="12,9">
+                      <TextBlock x:Name="Diagnosis" Text="检查本地接口、OCS 搜题状态和最近的服务错误，不会调用 AI。"
+                                 Style="{StaticResource Hint}" Foreground="{StaticResource Ink}"/>
+                    </Border>
+                    <TextBlock x:Name="ProbeResult" FontSize="12" LineHeight="19" Foreground="{StaticResource Ink}"
+                               TextWrapping="Wrap" Margin="0,8,0,0"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- Compact Troubleshooting List -->
+              <Border Style="{StaticResource Panel}" Margin="0,0,0,12">
+                <StackPanel>
+                  <Border Padding="18,10" BorderBrush="{StaticResource SubtleEdge}" BorderThickness="0,0,0,1">
+                    <TextBlock Style="{StaticResource Label}" Text="常见问题"/>
+                  </Border>
+                  <StackPanel Margin="18,11">
+                    <TextBlock Style="{StaticResource Label}" FontSize="12" Text="复制配置后仍显示等待连接？"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                               Text="确认 OCS 允许访问 127.0.0.1 且使用默认解析器；重新粘贴、保存并刷新，实际搜题一次。"/>
+                  </StackPanel>
+                  <Border Height="1" Background="{StaticResource SubtleEdge}" Margin="18,0"/>
+                  <StackPanel Margin="18,11">
+                    <TextBlock Style="{StaticResource Label}" FontSize="12" Text="请求超时或 AI 暂时不可用？"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                               Text="在「答题记录」查看原因；超时可关闭深度思考，并将 OCS 搜题最大耗时设为 120 秒；限流时降低搜题频率。"/>
+                  </StackPanel>
+                  <Border Height="1" Background="{StaticResource SubtleEdge}" Margin="18,0"/>
+                  <StackPanel Margin="18,11">
+                    <TextBlock Style="{StaticResource Label}" FontSize="12" Text="修改模型后答案没有变化？"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                               Text="OCS 另有独立缓存，请在 OCS「通用 → 全局设置 → 题库缓存功能 → 管理缓存」清理旧答案（图片题建议关闭 OCS 缓存）。"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- Update & Feedback Strip -->
+              <Border Style="{StaticResource Panel}" Padding="18,10">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <Button x:Name="Issues" Style="{StaticResource Link}" Content="反馈问题 ↗"/>
+                    <Button x:Name="Releases" Style="{StaticResource Link}" Content="下载新版 ↗" Margin="2,0,8,0"/>
+                    <Button x:Name="CheckUpdate" Content="检查更新"/>
+                  </StackPanel>
+                  <TextBlock x:Name="UpdateStatus" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Border>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+
+        <!-- Page 1: History (Full-Height Workbench Layout) -->
+        <Grid x:Name="History" Grid.Row="2" Visibility="Collapsed" Margin="24,16,24,16">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+
+          <DockPanel Grid.Row="0" Margin="0,0,0,10">
+            <Button x:Name="RefreshHistory" DockPanel.Dock="Right" Content="刷新记录"/>
+            <TextBlock x:Name="HistorySummary" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+          </DockPanel>
+
+          <Border Grid.Row="1" Style="{StaticResource Panel}" CornerRadius="4" ClipToBounds="True">
+            <DataGrid x:Name="HistoryTable" AutomationProperties.Name="本次答题记录">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="时间" Binding="{Binding Time}" Width="82" MinWidth="78" ElementStyle="{StaticResource CellText}"/>
+                <DataGridTextColumn Header="题目" Binding="{Binding Title}" Width="2*" MinWidth="150" ElementStyle="{StaticResource CellText}"/>
+                <DataGridTextColumn Header="结果" Binding="{Binding Source}" Width="66" MinWidth="60">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="VerticalAlignment" Value="Center"/>
+                      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Source}" Value="失败">
+                          <Setter Property="Foreground" Value="{StaticResource ErrorText}"/>
+                          <Setter Property="FontWeight" Value="SemiBold"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Source}" Value="AI">
+                          <Setter Property="Foreground" Value="{StaticResource Success}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Source}" Value="缓存">
+                          <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Source}" Value="跳过">
+                          <Setter Property="Foreground" Value="{StaticResource Warning}"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="耗时" Binding="{Binding Elapsed}" Width="74" MinWidth="70" ElementStyle="{StaticResource CellText}"/>
+                <DataGridTextColumn Header="答案或原因" Binding="{Binding Answer}" Width="*" MinWidth="130" ElementStyle="{StaticResource CellText}"/>
+              </DataGrid.Columns>
+            </DataGrid>
+          </Border>
+
+          <TextBox x:Name="HistoryDetail" Grid.Row="2" Style="{StaticResource Detail}" Visibility="Collapsed"
+                   AutomationProperties.Name="答题详情"/>
+        </Grid>
+
+        <!-- Page 2: Cache (Full-Height Workbench Layout) -->
+        <Grid x:Name="Cache" Grid.Row="2" Visibility="Collapsed" Margin="24,16,24,14">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+
+          <DockPanel Grid.Row="0" Margin="0,0,0,10">
+            <Button x:Name="Search" DockPanel.Dock="Right" Content="搜索" Style="{StaticResource Primary}" Margin="8,0,0,0"/>
+            <Grid>
+              <TextBox x:Name="Query" AutomationProperties.Name="搜索题库缓存" MaxLength="160"/>
+              <TextBlock x:Name="QueryHint" Text="输入题目或答案关键词搜索…" FontSize="12" Foreground="#8C95A2"
+                         VerticalAlignment="Center" Margin="11,0" IsHitTestVisible="False"/>
+            </Grid>
+          </DockPanel>
+
+          <Border Grid.Row="1" Style="{StaticResource Panel}" CornerRadius="4" ClipToBounds="True">
+            <DataGrid x:Name="CacheTable" AutomationProperties.Name="本机缓存">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="写入时间" Binding="{Binding Date}" Width="140" MinWidth="132" ElementStyle="{StaticResource CellText}"/>
+                <DataGridTextColumn Header="题目" Binding="{Binding Title}" Width="2*" MinWidth="160" ElementStyle="{StaticResource CellText}"/>
+                <DataGridTextColumn Header="答案" Binding="{Binding Answer}" Width="*" MinWidth="130" ElementStyle="{StaticResource CellText}"/>
+              </DataGrid.Columns>
+            </DataGrid>
+          </Border>
+
+          <DockPanel Grid.Row="2" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button x:Name="Remove" Content="删除选中项" IsEnabled="False"/>
+              <Button x:Name="Clear" Style="{StaticResource Danger}" Content="清空所有缓存" Margin="8,0,0,0"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock x:Name="CacheSummary" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+              <Button x:Name="Prev" Style="{StaticResource Link}" Content="上一页" Margin="10,0,0,0"/>
+              <Button x:Name="Next" Style="{StaticResource Link}" Content="下一页" Margin="2,0,0,0"/>
+            </StackPanel>
+          </DockPanel>
+
+          <TextBox x:Name="CacheDetail" Grid.Row="3" Style="{StaticResource Detail}" Visibility="Collapsed"
+                   AutomationProperties.Name="缓存详情"/>
+
+          <TextBlock Grid.Row="4" Style="{StaticResource Hint}" Margin="0,8,0,0"
+                     Text="包含本机所有模型与过期缓存；删除操作不影响答题统计及 OCS 自身缓存。"/>
+        </Grid>
+      </Grid>
+    </DockPanel>
+  </Grid>
+</Window>

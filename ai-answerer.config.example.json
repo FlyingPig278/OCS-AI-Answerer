@@ -1,0 +1,17 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "cache_path": "answers.sqlite3",
+  "cache_ttl_seconds": 2592000,
+  "cors_allow_origin": "*",
+  "ai": {
+    "endpoint": "https://api.deepseek.com/chat/completions",
+    "api_key": "replace-with-your-api-key",
+    "model": "deepseek-flash",
+    "thinking": false,
+    "timeout_seconds": 90,
+    "response_path": "choices.0.message.content",
+    "system_prompt_file": "prompts/default-system-prompt.md",
+    "temperature": 0
+  }
+}
