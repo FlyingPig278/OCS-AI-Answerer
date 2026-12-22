@@ -4,6 +4,15 @@ on:
   pull_request:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 已有但尚未发布的标签，例如 v1.0.0
+        type: string
+        required: true
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
 
 permissions:
   contents: read
@@ -22,6 +31,7 @@ jobs:
         id: checkout
         with:
           persist-credentials: false
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
 
       # GitHub also offers source archives of the tag, separate from our binary packages.
       - name: 检查 Git 跟踪的文件
@@ -40,10 +50,13 @@ jobs:
       - name: 运行 Python 单元测试
         run: python -m unittest discover -s tests
 
+      # Windows PowerShell 5.1 may read the runner's BOM-less scripts in the system code page.
+      # Keep powershell blocks ASCII; use pwsh for inline Unicode scripts.
       - name: 构建便携版与安装版
         shell: powershell
         run: |
-          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.Substring(1) } else { '1.0.0' }
+          if ($env:RELEASE_TAG -and $env:RELEASE_TAG -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected a version tag such as v1.0.0.' }
+          $version = if ($env:RELEASE_TAG) { $env:RELEASE_TAG.Substring(1) } else { '1.0.0' }
           .\packaging\build.ps1 -Installer -Version $version
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
@@ -53,16 +66,16 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'portable'
           Expand-Archive -LiteralPath 'dist\OCS-AI-Answerer-Portable-x64.zip' -DestinationPath $root
           foreach ($file in 'LICENSE', 'runtime\LICENSE.txt', 'runtime\ocs-answerer.example.json', 'runtime\prompts\default-system-prompt.md') {
-            if (-not (Test-Path -LiteralPath (Join-Path $root $file) -PathType Leaf)) { throw "缺少文件：$file" }
+            if (-not (Test-Path -LiteralPath (Join-Path $root $file) -PathType Leaf)) { throw "Missing package file: $file" }
           }
           $app = [Reflection.Assembly]::LoadFile((Join-Path $root 'OCS-AI-Answerer.exe'))
-          if ($app.GetName().Version.ToString() -ne "$env:APP_VERSION.0") { throw '程序版本号不匹配。' }
+          if ($app.GetName().Version.ToString() -ne "$env:APP_VERSION.0") { throw 'Application version mismatch.' }
           $repo = $app.GetCustomAttributes([Reflection.AssemblyMetadataAttribute], $false) | Where-Object Key -eq 'Repository'
-          if ($repo.Value -cne $env:GITHUB_REPOSITORY) { throw '仓库元数据不匹配。' }
+          if ($repo.Value -cne $env:GITHUB_REPOSITORY) { throw 'Repository metadata mismatch.' }
           Add-Type -AssemblyName PresentationFramework
           $stream = $app.GetManifestResourceStream('MainWindow.xaml')
           $window = [Windows.Markup.XamlReader]::Load($stream)
-          if ($window -isnot [Windows.Window]) { throw '无法加载主窗口。' }
+          if ($window -isnot [Windows.Window]) { throw 'Cannot load the main window.' }
           $window.Close()
           & "$root\runtime\python.exe" -B -c 'import desktop_service, server, sqlite3, ssl'
 
@@ -71,7 +84,7 @@ jobs:
         run: |
           function Invoke-Setup($file, $arguments) {
             $process = Start-Process -FilePath $file -ArgumentList $arguments -Wait -PassThru
-            if ($process.ExitCode -ne 0) { throw "$file 退出码：$($process.ExitCode)" }
+            if ($process.ExitCode -ne 0) { throw "$file exited with code $($process.ExitCode)" }
           }
           $name = 'OCS AI Answerer'
           $dir = Join-Path $env:LOCALAPPDATA "Programs\$name"
@@ -80,21 +93,21 @@ jobs:
           $uninstall = Join-Path $dir 'Uninstall.exe'
           $run = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\Windows\CurrentVersion\Run')
           Invoke-Setup $setup '/S'
-          if ($null -ne $run.GetValue($name)) { throw '安装时不应默认开启登录启动。' }
+          if ($null -ne $run.GetValue($name)) { throw 'Login startup must be off by default.' }
           $command = '"' + $exe + '" --tray'
           $run.SetValue($name, $command)
           Invoke-Setup $setup '/S'
-          if ($run.GetValue($name) -cne $command) { throw '升级后登录启动项丢失。' }
+          if ($run.GetValue($name) -cne $command) { throw 'Upgrade lost the login startup setting.' }
           foreach ($file in 'LICENSE', 'OCS-AI-Answerer.exe', 'runtime\python.exe', 'runtime\server.py', 'runtime\desktop_service.py') {
-            if ((Get-FileHash "$dir\$file").Hash -ne (Get-FileHash "$env:RUNNER_TEMP\portable\$file").Hash) { throw "两种安装方式的文件不一致：$file" }
+            if ((Get-FileHash "$dir\$file").Hash -ne (Get-FileHash "$env:RUNNER_TEMP\portable\$file").Hash) { throw "Package mismatch: $file" }
           }
           Invoke-Setup $uninstall '/S'
-          if ((Test-Path $exe) -or $null -ne $run.GetValue($name)) { throw '卸载后仍有程序或登录启动项。' }
+          if ((Test-Path $exe) -or $null -ne $run.GetValue($name)) { throw 'Uninstall left the program or its login entry behind.' }
           Invoke-Setup $setup '/S'
           $other = '"' + $env:RUNNER_TEMP + '\portable\OCS-AI-Answerer.exe" --tray'
           $run.SetValue($name, $other)
           Invoke-Setup $uninstall '/S'
-          if ($run.GetValue($name) -cne $other) { throw '卸载时删除了其他副本的启动项。' }
+          if ($run.GetValue($name) -cne $other) { throw 'Uninstall removed the login entry of another copy.' }
           $run.DeleteValue($name)
           $run.Dispose()
 
@@ -104,7 +117,7 @@ jobs:
         run: sha256sum --binary OCS-AI-Answerer-Portable-x64.zip OCS-AI-Answerer-Setup-x64.exe > SHA256SUMS.txt
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: github.ref_type == 'tag'
+        if: env.RELEASE_TAG != ''
         with:
           name: windows-x64
           if-no-files-found: error
@@ -116,7 +129,7 @@ jobs:
             dist/SHA256SUMS.txt
 
   release:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -133,16 +146,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BUILD_COMMIT: ${{ needs.build.outputs.commit }}
         run: |
-          tag_commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$GITHUB_REF_NAME" --jq .sha)
+          tag_commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$RELEASE_TAG" --jq .sha)
           [[ "$tag_commit" == "$BUILD_COMMIT" ]] || { echo '构建后标签已变更，停止发布。'; exit 1; }
           gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=$BUILD_COMMIT" \
             -H 'Accept: application/vnd.github.raw+json' > CHANGELOG.md
-          awk -v version="${GITHUB_REF_NAME#v}" '
+          awk -v version="${RELEASE_TAG#v}" '
             { sub(/\r$/, "") }
             /^## / { selected = ($0 == "## " version); next }
             selected { print }
           ' CHANGELOG.md > release-notes.md
           grep -q '[^[:space:]]' release-notes.md || { echo '缺少当前版本的发布说明。'; exit 1; }
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "OCS AI Answerer $GITHUB_REF_NAME" --notes-file release-notes.md \
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "OCS AI Answerer $RELEASE_TAG" --notes-file release-notes.md \
             OCS-AI-Answerer-Portable-x64.zip OCS-AI-Answerer-Setup-x64.exe SHA256SUMS.txt
